@@ -1,0 +1,18 @@
+{
+  "name": "SNV Bus · Ferčekovce",
+  "short_name": "SNV Bus",
+  "description": "MHD Spišská Nová Ves — Bus 3 & 12 from Ferčekovce, kostol to Madaras, Obuv (Radnica) & Railway Station + Local Taxis",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

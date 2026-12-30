@@ -1,0 +1,78 @@
+name: Monthly Eurobus Timetable Check
+
+on:
+  schedule:
+    # 1st of every month at 07:00 UTC (08:00 CET / 09:00 CEST)
+    - cron: "0 7 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Eurobus MHD SNV Line 3 & 12 PDFs
+        id: check
+        run: node scripts/check-timetables.mjs
+
+      - name: Open GitHub Issue if timetables changed
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/github-script@v7
+        env:
+          REPORT: ${{ steps.check.outputs.report }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const existing = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: 'timetable-update',
+            });
+            if (existing.data.length > 0) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing.data[0].number,
+                body: `Monthly check still sees timetable changes:\n\n${process.env.REPORT}`,
+              });
+              return;
+            }
+            try {
+              await github.rest.issues.createLabel({
+                owner,
+                repo,
+                name: 'timetable-update',
+                color: '0f766e',
+                description: 'Eurobus MHD SNV timetable PDF update detected',
+              });
+            } catch (_) {
+              // Label already exists
+            }
+            await github.rest.issues.create({
+              owner,
+              repo,
+              title: 'Eurobus MHD SNV timetable update detected (Lines 3 / 12)',
+              labels: ['timetable-update'],
+              body: [
+                'The monthly timetable check detected a change on `eurobus.sk`:',
+                '',
+                process.env.REPORT,
+                '',
+                '### Next steps',
+                '1. Review the updated official PDFs on [eurobus.sk](https://www.eurobus.sk/cestovny-poriadok/mhd-spisska-nova-ves).',
+                '2. Update `js/data.js`, `timetables-checksums.json`, and bump `CACHE_NAME` in `sw.js`.',
+                '3. Run `node --test tests/timetable.test.mjs` and push to `main`.',
+              ].join('\n'),
+            });

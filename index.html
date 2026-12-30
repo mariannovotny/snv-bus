@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SNV Bus · Ferčekovce (3 &amp; 12)</title>
+  <meta name="description" content="Fresh MHD Spišská Nová Ves timetables for Bus 3 &amp; 12 from Ferčekovce, kostol to Madaras, Obuv (Radnica) and Railway Station, plus local taxis." />
+
+  <!-- Mobile & PWA optimization for Google Pixel 9a (Android Chrome) & iPhone (iOS Safari) -->
+  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SNV Bus" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <div class="brand">
+          <div class="brand-title-row">
+            <span class="brand-title">SNV Bus</span>
+            <span class="line-pill line-pill--12">12</span>
+            <span class="line-pill line-pill--3">3</span>
+          </div>
+          <div class="brand-sub" id="live-clock">--:-- · Spišská Nová Ves</div>
+        </div>
+        <div class="top-actions">
+          <button type="button" id="font-toggle" class="icon-pill" aria-label="Change text size">A+</button>
+          <button type="button" id="lang-toggle" class="icon-pill" aria-label="Switch language">SK</button>
+          <button type="button" id="theme-toggle" class="icon-pill" aria-label="Toggle dark mode">☾</button>
+        </div>
+      </div>
+
+      <!-- Calendar / Regime Status Banner -->
+      <div class="calendar-strip" id="calendar-strip">
+        <div class="calendar-info">
+          <span class="regime-dot" id="regime-dot"></span>
+          <div class="calendar-text">
+            <div class="regime-label" id="regime-label">Loading calendar…</div>
+            <div class="regime-sub" id="regime-sub"></div>
+          </div>
+        </div>
+        <div class="date-controls">
+          <button type="button" class="date-chip active" data-date-preset="today" id="btn-today">Today</button>
+          <button type="button" class="date-chip" data-date-preset="tomorrow" id="btn-tomorrow">Tomorrow</button>
+          <label class="date-picker-btn" aria-label="Pick date">
+            <span id="date-picker-label">📅</span>
+            <input type="date" id="date-input" min="2026-01-01" max="2028-12-31" />
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="main-content" id="main-content">
+      <!-- TAB 1: NEXT BUSES -->
+      <section id="tab-departures" class="tab-panel active" aria-label="Departures">
+        <!-- Direction Switcher -->
+        <div class="segmented" role="tablist" aria-label="Direction">
+          <button type="button" class="seg-btn active" data-dir="to_city" id="dir-to-city">
+            <span class="seg-main">Ferčekovce, kostol →</span>
+            <span class="seg-sub" id="dir-to-city-sub">Madaras · Obuv · Station</span>
+          </button>
+          <button type="button" class="seg-btn" data-dir="to_fercekovce" id="dir-to-home">
+            <span class="seg-main">← Return home</span>
+            <span class="seg-sub" id="dir-to-home-sub">To Ferčekovce</span>
+          </button>
+        </div>
+
+        <!-- Destination / Boarding Stop Filter Chips -->
+        <div class="filter-row" id="filter-row" role="group" aria-label="Filter stops"></div>
+
+        <!-- Any-Stop Selector Dropdown -->
+        <div class="stop-select-bar">
+          <label class="stop-select-label" for="stop-select" id="stop-select-label">To stop</label>
+          <select id="stop-select" class="stop-select" aria-label="Choose any bus stop"></select>
+        </div>
+
+        <!-- Route Hint Banner (shown e.g. for Madaras or Return info) -->
+        <div class="info-banner hidden" id="route-hint"></div>
+
+        <!-- Hero Next Bus Card -->
+        <div id="next-bus-container"></div>
+
+        <!-- Upcoming Departures List -->
+        <div class="section-head">
+          <h2 id="upcoming-heading">Later departures</h2>
+          <span class="section-count" id="upcoming-count"></span>
+        </div>
+        <div id="upcoming-list" class="departures-list"></div>
+
+        <!-- Tomorrow preview when today's buses are done -->
+        <div id="tomorrow-preview" class="hidden"></div>
+
+        <!-- Freshness & Official Links Footer -->
+        <footer class="freshness-card" id="freshness-card"></footer>
+      </section>
+
+      <!-- TAB 2: FULL SCHEDULE -->
+      <section id="tab-schedule" class="tab-panel" aria-label="Full timetable">
+        <div class="schedule-controls">
+          <div class="segmented segmented--compact" id="sched-dir-toggle">
+            <button type="button" class="seg-btn active" data-sdir="to_city" id="sdir-to-city">From Ferčekovce, kostol</button>
+            <button type="button" class="seg-btn" data-sdir="to_fercekovce" id="sdir-to-home">Return to Ferčekovce</button>
+          </div>
+          <div class="stop-select-bar stop-select-bar--compact">
+            <label class="stop-select-label" for="sched-stop-select" id="sched-stop-label">Stop</label>
+            <select id="sched-stop-select" class="stop-select" aria-label="Choose stop for full table"></select>
+          </div>
+          <div class="regime-tabs" id="sched-regime-tabs"></div>
+        </div>
+        <div id="schedule-table-container"></div>
+        <div class="legend-card" id="schedule-legend"></div>
+      </section>
+
+      <!-- TAB 3: LOCAL TAXIS -->
+      <section id="tab-taxi" class="tab-panel" aria-label="Local taxis">
+        <div class="pickup-card">
+          <div>
+            <div class="pickup-label" id="pickup-label">Your pickup stop</div>
+            <div class="pickup-addr">Ferčekovce, kostol · Spišská Nová Ves</div>
+          </div>
+          <button type="button" class="copy-btn" id="copy-pickup-btn">Copy</button>
+        </div>
+
+        <div class="section-head">
+          <h2 id="taxi-nonstop-heading">Taxis · Cheapest to Most Expensive</h2>
+          <span class="section-count" id="taxi-order-sub">Tap number to call</span>
+        </div>
+        <div id="taxi-featured-list" class="taxi-list"></div>
+
+        <div class="section-head">
+          <h2 id="taxi-other-heading">Price on Call</h2>
+        </div>
+        <div id="taxi-other-list" class="taxi-list"></div>
+
+        <div class="info-banner" id="taxi-price-note" style="margin-top:12px;"></div>
+
+        <div class="stands-card" id="taxi-stands"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (thumb-friendly for Pixel 9a & iPhone) -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-btn active" data-tab="departures" id="nav-departures">
+        <span class="nav-icon" aria-hidden="true">🚌</span>
+        <span class="nav-label" id="nav-label-departures">Next Bus</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="schedule" id="nav-schedule">
+        <span class="nav-icon" aria-hidden="true">🕒</span>
+        <span class="nav-label" id="nav-label-schedule">Full Table</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="taxi" id="nav-taxi">
+        <span class="nav-icon" aria-hidden="true">🚕</span>
+        <span class="nav-label" id="nav-label-taxi">Taxi</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Trip Detail Bottom Sheet -->
+  <div class="sheet-backdrop hidden" id="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet" id="detail-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3 id="sheet-title">Trip details</h3>
+        <button type="button" class="sheet-close" id="sheet-close" aria-label="Close">✕</button>
+      </div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

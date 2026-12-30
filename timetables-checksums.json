@@ -1,0 +1,17 @@
+{
+  "validFrom": "2026-12-13",
+  "validTo": "2027-12-11",
+  "indexUrl": "https://www.eurobus.sk/cestovny-poriadok/mhd-spisska-nova-ves",
+  "lines": {
+    "3": {
+      "url": "https://www.eurobus.sk/public/media/0213/810103_1.pdf",
+      "bytes": 70149,
+      "sha256": "57466333022ca242b82209848b2e1d5f4b3e73015de06693d5842a0059b99eaa"
+    },
+    "12": {
+      "url": "https://www.eurobus.sk/public/media/0213/810112_1.pdf",
+      "bytes": 69297,
+      "sha256": "b2c2753f7448dc89a184d7342f21e968fc87a6ff5d3410825868c414f7142961"
+    }
+  }
+}
